@@ -61,9 +61,9 @@ private fun PermissionDetailScreen(key:String,onBack:()->Unit){
  val info=featureInfo[key]?:featureInfo.getValue("SECURITY AUDIT")
  var refreshed by remember { mutableIntStateOf(0) }
  val notificationLauncher= rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){refreshed++}
- val isAdmin=(context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager).isAdminActive(ComponentName(context,NexaAdminReceiver::class.java))
- val isDeviceSecure=(context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure
- val notificationGranted=Build.VERSION.SDK_INT<33 || androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
+ val isAdmin=remember(refreshed){(context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager).isAdminActive(ComponentName(context,NexaAdminReceiver::class.java))}
+ val isDeviceSecure=remember(refreshed){(context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure}
+ val notificationGranted=remember(refreshed){Build.VERSION.SDK_INT<33 || androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED}
  val needsAdmin=key=="PANIC MODE"||key=="VOICE LOCK"
  val needsDeviceLock=key=="SECRET VAULT"
  val needsNotification=key in setOf("ANTI-THEFT","MOTION GUARD","SMART CHARGE","DAILY AUTO SCAN")
