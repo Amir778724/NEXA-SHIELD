@@ -100,8 +100,7 @@ fun NexaApp() {
                         LazyVerticalGrid(columns = GridCells.Fixed(2), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(features) { item ->
                                 Card(onClick = {
-                                    if (item.first in listOf("SECURITY AUDIT", "SPY DETECTOR", "DATA GUARD")) selected = "audit"
-                                    else { message = item.second; context.startActivity(Intent(context, SecurityToolsActivity::class.java)) }
+                                    message = item.second; context.startActivity(Intent(context, SecurityToolsActivity::class.java))
                                 }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                                     Column(Modifier.fillMaxWidth().height(116.dp).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                         Icon(item.third, null, tint = Blue, modifier = Modifier.size(25.dp))

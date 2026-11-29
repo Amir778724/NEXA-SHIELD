@@ -26,6 +26,7 @@ class SecurityToolsActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SecurityToolsScreen() {
     val context = androidx.compose.ui.platform.LocalContext.current
