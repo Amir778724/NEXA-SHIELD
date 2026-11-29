@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.app.KeyguardManager
 import android.provider.Settings
 import androidx.activity.compose.setContent
 import androidx.activity.ComponentActivity
@@ -54,19 +55,23 @@ class PermissionDetailActivity:ComponentActivity(){
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun PermissionDetailScreen(key:String,onBack:()->Unit){
  val context= androidx.compose.ui.platform.LocalContext.current
  val info=featureInfo[key]?:featureInfo.getValue("SECURITY AUDIT")
  var refreshed by remember { mutableIntStateOf(0) }
  val notificationLauncher= rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){refreshed++}
  val isAdmin=(context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager).isAdminActive(ComponentName(context,NexaAdminReceiver::class.java))
+ val isDeviceSecure=(context.getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager).isDeviceSecure
  val notificationGranted=Build.VERSION.SDK_INT<33 || androidx.core.content.ContextCompat.checkSelfPermission(context,Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
  val needsAdmin=key=="PANIC MODE"||key=="VOICE LOCK"
+ val needsDeviceLock=key=="SECRET VAULT"
  val needsNotification=key in setOf("ANTI-THEFT","MOTION GUARD","SMART CHARGE","DAILY AUTO SCAN")
- val enabled=when{needsAdmin->isAdmin;needsNotification->notificationGranted;else->true}
+ val enabled=when{needsAdmin->isAdmin;needsDeviceLock->isDeviceSecure;needsNotification->notificationGranted;else->true}
  fun openSettingsOrGrant(){
   when{
    needsAdmin->context.startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply{putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN,ComponentName(context,NexaAdminReceiver::class.java));putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,"این مجوز فقط برای قفل‌کردن صفحه توسط NEXA SHIELD استفاده می‌شود.")})
+   needsDeviceLock->context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
    needsNotification&&Build.VERSION.SDK_INT>=33&&!notificationGranted->notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
    needsNotification&&!notificationGranted->context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,context.packageName))
    else->context.startActivity(Intent(context,SecurityToolsActivity::class.java))
@@ -87,13 +92,14 @@ private fun PermissionDetailScreen(key:String,onBack:()->Unit){
     }}
     Text(info.note,color=Color(0xFFFFC266),fontSize=13.sp)
     Button(onClick={
-      if(needsAdmin||needsNotification&&!notificationGranted)openSettingsOrGrant()
+      if(needsAdmin&&!isAdmin||needsDeviceLock&&!isDeviceSecure||needsNotification&&!notificationGranted)openSettingsOrGrant()
       else context.startActivity(Intent(context,SecurityToolsActivity::class.java))
     },modifier=Modifier.fillMaxWidth()){
-      Text(if(needsAdmin&&!isAdmin)"فعال‌کردن مجوز مدیر دستگاه" else if(needsNotification&&!notificationGranted)"فعال‌کردن اعلان‌ها" else info.action)
+      Text(if(needsAdmin&&!isAdmin)"فعال‌کردن مجوز مدیر دستگاه" else if(needsDeviceLock&&!isDeviceSecure)"تنظیم قفل صفحه گوشی" else if(needsNotification&&!notificationGranted)"فعال‌کردن اعلان‌ها" else info.action)
     }
     if(needsAdmin&&isAdmin)Text("مجوز مدیر دستگاه فعال است.",color=Color(0xFF73D99A))
     if(needsNotification&&notificationGranted)Text("اجازه اعلان‌ها فعال است.",color=Color(0xFF73D99A))
+    if(needsDeviceLock&&isDeviceSecure)Text("قفل صفحه گوشی فعال است.",color=Color(0xFF73D99A))
     OutlinedButton(onClick={refreshed++},modifier=Modifier.fillMaxWidth()){Text("به‌روزرسانی وضعیت")}
    }
   }
