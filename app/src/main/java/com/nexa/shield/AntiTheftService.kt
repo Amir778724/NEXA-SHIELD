@@ -19,14 +19,15 @@ class AntiTheftService:Service(),SensorEventListener{
  private var threshold=11f
  private lateinit var sensors:SensorManager
  private var receiver:BroadcastReceiver?=null
+ private var chargeAlerted=false
  override fun onBind(intent:Intent?):IBinder?=null
  override fun onCreate(){
   super.onCreate()
   val nm=getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
   if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(NotificationChannel(CHANNEL,"NEXA anti-theft monitor",NotificationManager.IMPORTANCE_HIGH))
   sensors=getSystemService(Context.SENSOR_SERVICE) as SensorManager
-  val f=IntentFilter(Intent.ACTION_POWER_DISCONNECTED)
-  receiver=object:BroadcastReceiver(){override fun onReceive(c:Context?,i:Intent?){alert("شارژر گوشی جدا شد")}}
+  val f=IntentFilter().apply{addAction(Intent.ACTION_POWER_DISCONNECTED);addAction(Intent.ACTION_BATTERY_CHANGED)}
+  receiver=object:BroadcastReceiver(){override fun onReceive(c:Context?,i:Intent?){when(i?.action){Intent.ACTION_POWER_DISCONNECTED->alert("شارژر گوشی جدا شد");Intent.ACTION_BATTERY_CHANGED->{val level=i.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL,-1);val scale=i.getIntExtra(android.os.BatteryManager.EXTRA_SCALE,100).coerceAtLeast(1);val plugged=i.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED,0)!=0;val pct=level*100/scale;if(pct>=99&&plugged&&!chargeAlerted){chargeAlerted=true;alert("باتری به ۹۹٪ رسید؛ در صورت نیاز شارژر را جدا کنید")}else if(pct<99||!plugged)chargeAlerted=false}}}}
   if(Build.VERSION.SDK_INT>=33)registerReceiver(receiver,f,Context.RECEIVER_NOT_EXPORTED)else @Suppress("DEPRECATION") registerReceiver(receiver,f)
  }
  override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int{
