@@ -13,7 +13,6 @@ import androidx.fragment.app.FragmentActivity
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
-import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,7 +65,7 @@ class SecurityToolsActivity:FragmentActivity(){override fun onCreate(savedInstan
   onDispose{try{context.unregisterReceiver(receiver)}catch(_:Exception){}}
  }
  MaterialTheme(colorScheme=darkColorScheme(primary=blue,background=dark,surface=panel)){
-  Scaffold(containerColor=dark,topBar={TopAppBar(title={Text("NEXA SHIELD • محافظت",color=Color.White)},navigationIcon={TextButton(onClick={(context as? ComponentActivity)?.finish()}){Text("بازگشت")}})}){pad->
+  Scaffold(containerColor=dark,topBar={TopAppBar(title={Text("NEXA SHIELD • محافظت",color=Color.White)},navigationIcon={TextButton(onClick={(context as? FragmentActivity)?.finish()}){Text("بازگشت")}})}){pad->
    LazyColumn(Modifier.fillMaxSize().padding(pad).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
     item{
      Text("USB GUARD",color=Color.White,style=MaterialTheme.typography.titleLarge)
