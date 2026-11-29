@@ -9,7 +9,11 @@ import android.os.BatteryManager
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.widget.Toast
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,7 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-class SecurityToolsActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{SecurityToolsScreen()}}}
+class SecurityToolsActivity:FragmentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);setContent{SecurityToolsScreen()}}}
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun SecurityToolsScreen(){
  val context=LocalContext.current;val scope=rememberCoroutineScope()
@@ -79,9 +83,9 @@ class SecurityToolsActivity:ComponentActivity(){override fun onCreate(savedInsta
     item{
      Text("SECRET VAULT",color=Color.White,style=MaterialTheme.typography.titleLarge)
      Text("رمزگذاری AES-GCM با کلید Android Keystore؛ فایل اصلی حذف نمی‌شود.",color=Color.LightGray)
-     Button(onClick={importPicker.launch(arrayOf("*/*"))},modifier=Modifier.fillMaxWidth()){Text("افزودن فایل امن")}
+     Button(onClick={VaultBiometricGate.authenticate(context as FragmentActivity){importPicker.launch(arrayOf("*/*"))}},modifier=Modifier.fillMaxWidth()){Text("افزودن فایل امن")}
     }
-    items(vaultItems){item->Card(colors=CardDefaults.cardColors(containerColor=panel)){Row(Modifier.fillMaxWidth().padding(10.dp),horizontalArrangement=Arrangement.SpaceBetween){Text("فایل امن • ${item.length()/1024} KB",color=Color.White);TextButton(onClick={restoreTarget=item;exportPicker.launch("NEXA-restored-file")}){Text("بازیابی")}}}}
+    items(vaultItems){item->Card(colors=CardDefaults.cardColors(containerColor=panel)){Row(Modifier.fillMaxWidth().padding(10.dp),horizontalArrangement=Arrangement.SpaceBetween){Text("فایل امن • ${item.length()/1024} KB",color=Color.White);TextButton(onClick={VaultBiometricGate.authenticate(context as FragmentActivity){restoreTarget=item;exportPicker.launch("NEXA-restored-file")}}){Text("بازیابی")}}}}
     item{
      Text("NETWORK GUARD",color=Color.White,style=MaterialTheme.typography.titleLarge)
      Button(onClick={network=NetworkGuard.inspect(context)},modifier=Modifier.fillMaxWidth()){Text("بررسی اتصال شبکه")}
@@ -108,5 +112,20 @@ class SecurityToolsActivity:ComponentActivity(){override fun onCreate(savedInsta
     item{Text(status,color=blue)}
    }
   }
+ }
+}
+
+object VaultBiometricGate {
+ fun authenticate(activity:FragmentActivity,onSuccess:()->Unit) {
+  val authenticators=BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+  if(BiometricManager.from(activity).canAuthenticate(authenticators)!=BiometricManager.BIOMETRIC_SUCCESS){
+   Toast.makeText(activity,"برای استفاده از گاوصندوق، قفل صفحه یا اثرانگشت گوشی را فعال کن.",Toast.LENGTH_LONG).show();return
+  }
+  val prompt=BiometricPrompt(activity,ContextCompat.getMainExecutor(activity),object:BiometricPrompt.AuthenticationCallback(){
+   override fun onAuthenticationSucceeded(result:BiometricPrompt.AuthenticationResult){onSuccess()}
+   override fun onAuthenticationError(code:Int,message:CharSequence){Toast.makeText(activity,message,Toast.LENGTH_SHORT).show()}
+  })
+  val info=BiometricPrompt.PromptInfo.Builder().setTitle("NEXA SHIELD • گاوصندوق").setSubtitle("برای دسترسی به فایل‌های رمزگذاری‌شده هویتت را تأیید کن").setAllowedAuthenticators(authenticators).build()
+  prompt.authenticate(info)
  }
 }
