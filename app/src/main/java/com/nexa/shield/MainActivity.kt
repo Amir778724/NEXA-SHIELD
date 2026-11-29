@@ -1,6 +1,7 @@
 package com.nexa.shield
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
@@ -13,6 +14,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -36,6 +38,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun NexaApp() {
+    val context = LocalContext.current
     var english by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf("home") }
     var message by remember { mutableStateOf("آماده بررسی امنیتی دستگاه") }
@@ -98,7 +101,7 @@ fun NexaApp() {
                             items(features) { item ->
                                 Card(onClick = {
                                     if (item.first in listOf("SECURITY AUDIT", "SPY DETECTOR", "DATA GUARD")) selected = "audit"
-                                    else message = item.second
+                                    else { message = item.second; context.startActivity(Intent(context, SecurityToolsActivity::class.java)) }
                                 }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                                     Column(Modifier.fillMaxWidth().height(116.dp).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
                                         Icon(item.third, null, tint = Blue, modifier = Modifier.size(25.dp))
