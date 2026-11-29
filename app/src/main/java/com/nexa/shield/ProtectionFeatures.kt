@@ -34,14 +34,18 @@ object UsbFileScanner {
   return UsbScanResult(name,size,digest.digest().joinToString(""){"%02x".format(it)},findings.distinct())
  }
 }
-data class NetworkPosture(val connected:Boolean,val internetValidated:Boolean,val vpnActive:Boolean,val metered:Boolean,val transport:String)
+data class NetworkPosture(val connected:Boolean,val internetValidated:Boolean,val vpnActive:Boolean,val metered:Boolean,val transport:String,val dnsServers:String,val privateDns:String,val proxy:String)
 object NetworkGuard {
  fun inspect(context:Context):NetworkPosture{
   val cm=context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-  val net=cm.activeNetwork?:return NetworkPosture(false,false,false,true,"No network")
-  val c=cm.getNetworkCapabilities(net)?:return NetworkPosture(false,false,false,true,"Unknown")
+  val net=cm.activeNetwork?:return NetworkPosture(false,false,false,true,"No network","—","Unknown","—")
+  val c=cm.getNetworkCapabilities(net)?:return NetworkPosture(false,false,false,true,"Unknown","—","Unknown","—")
   val t=when{c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)->"Wi-Fi";c.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)->"Mobile data";c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)->"Ethernet";else->"Other"}
-  return NetworkPosture(true,c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),c.hasTransport(NetworkCapabilities.TRANSPORT_VPN),!c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),t)
+  val lp=cm.getLinkProperties(net)
+  val dns=lp?.dnsServers?.joinToString { it.hostAddress ?: "?" } ?: "Unavailable"
+  val privateDns=if(android.os.Build.VERSION.SDK_INT>=28 && lp!=null) if(lp.isPrivateDnsActive) "Active" else "Inactive" else "Unsupported"
+  val proxy=lp?.httpProxy?.let { it.host + ":" + it.port } ?: "None detected"
+  return NetworkPosture(true,c.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),c.hasTransport(NetworkCapabilities.TRANSPORT_VPN),!c.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),t,dns,privateDns,proxy)
  }
 }
 object DeviceLock {

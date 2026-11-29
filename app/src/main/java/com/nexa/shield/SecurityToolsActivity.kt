@@ -89,13 +89,15 @@ class SecurityToolsActivity:FragmentActivity(){override fun onCreate(savedInstan
     item{
      Text("NETWORK GUARD",color=Color.White,style=MaterialTheme.typography.titleLarge)
      Button(onClick={network=NetworkGuard.inspect(context)},modifier=Modifier.fillMaxWidth()){Text("بررسی اتصال شبکه")}
-     network?.let{n->Text("شبکه: ${n.transport} • ${if(n.connected)"متصل" else "قطع"}",color=Color.White);Text("اینترنت تأییدشده: ${n.internetValidated} • VPN فعال: ${n.vpnActive} • شبکه حجیم: ${n.metered}",color=Color.LightGray);Text("این بررسی وضعیت اتصال است؛ فایروال و مسدودکننده ترافیک نیست.",color=Color(0xFFFFC266))}
+     network?.let{n->Text("شبکه: ${n.transport} • ${if(n.connected)"متصل" else "قطع"}",color=Color.White);Text("اینترنت تأییدشده: ${n.internetValidated} • VPN فعال: ${n.vpnActive} • شبکه حجیم: ${n.metered}",color=Color.LightGray);Text("DNS: ${n.dnsServers}",color=Color.LightGray);Text("Private DNS: ${n.privateDns} • Proxy: ${n.proxy}",color=Color.LightGray);Text("این ابزار وضعیت شبکه را گزارش می‌کند؛ فایروال نیست.",color=Color(0xFFFFC266))}
     }
     item{
      Text("ANTI-THEFT / MOTION GUARD",color=Color.White,style=MaterialTheme.typography.titleLarge)
      Text("حسگر حرکت و جداشدن شارژر هنگام بازبودن این صفحه پایش می‌شود؛ ممکن است هشدار اشتباه ایجاد شود.",color=Color.LightGray)
      Text("حساسیت: ${when(sensitivity.toInt()){1->"کم";2->"متوسط";else->"زیاد"}}",color=Color.White);Slider(value=sensitivity,onValueChange={sensitivity=it},valueRange=1f..3f,steps=1)
      Text(if(motionAlert)"هشدار حرکت ثبت شد"else"در انتظار حرکت شدید…",color=Color.LightGray);TextButton(onClick={motionAlert=false}){Text("پاک‌کردن هشدار حرکت")}
+     Button(onClick={val i=Intent(context,AntiTheftService::class.java).putExtra(AntiTheftService.EXTRA_SENSITIVITY,sensitivity.toInt());androidx.core.content.ContextCompat.startForegroundService(context,i)},modifier=Modifier.fillMaxWidth()){Text("فعال‌سازی پایش ضدسرقت در پس‌زمینه")}
+     OutlinedButton(onClick={context.stopService(Intent(context,AntiTheftService::class.java))},modifier=Modifier.fillMaxWidth()){Text("توقف پایش پس‌زمینه")}
      Text(if(unplugAlert)"شارژر جدا شده است"else"پایش جداشدن شارژر فعال است",color=Color.LightGray);TextButton(onClick={unplugAlert=false}){Text("پاک‌کردن هشدار شارژر")}
     }
     item{
